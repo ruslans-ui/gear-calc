@@ -1,38 +1,29 @@
 # -*- coding: utf-8 -*-
 import math
+import io
+import base64
 import flet as ft
 
+# --- НАСТРОЙКА MATPLOTLIB ДЛЯ ANDROID ---
+import matplotlib
+matplotlib.use('Agg')  # Отключает GUI-бэкенд, критически важно для Android
+import matplotlib.pyplot as plt
+from matplotlib.patches import Circle
+from matplotlib.lines import Line2D
+
 # ============================================================
-# 1. ТАБЛИЦЫ ГОСТ 13678-73 (без изменений)
+# 1. ТАБЛИЦЫ ГОСТ 13678-73
 # ============================================================
-MODULES_ROW1 = [
-    0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08, 0.085, 0.09, 0.095,
-    0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.2,
-    0.22, 0.25, 0.28, 0.3, 0.34, 0.36, 0.4, 0.45, 0.5,
-    0.55, 0.6, 0.7, 0.8, 0.9, 1.0
-]
-MODULES_ROW2 = [
-    0.0525, 0.0575, 0.0625, 0.0675, 0.0725, 0.0775, 0.0825, 0.0875,
-    0.0925, 0.0975, 0.105, 0.115, 0.125, 0.135, 0.145, 0.155,
-    0.165, 0.175, 0.19, 0.21, 0.24, 0.26, 0.32, 0.38, 0.42
-]
+MODULES_ROW1 = [0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08, 0.085, 0.09, 0.095, 0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.2, 0.22, 0.25, 0.28, 0.3, 0.34, 0.36, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8, 0.9, 1.0]
+MODULES_ROW2 = [0.0525, 0.0575, 0.0625, 0.0675, 0.0725, 0.0775, 0.0825, 0.0875, 0.0925, 0.0975, 0.105, 0.115, 0.125, 0.135, 0.145, 0.155, 0.165, 0.175, 0.19, 0.21, 0.24, 0.26, 0.32, 0.38, 0.42]
 
 TABLE3_S_STAR = {
     "type1": [{"z_max": 10, "s": 0.33}, {"z_max": 20, "s": 0.40}, {"z_max": 100, "s": 0.50}],
     "type2": [{"z_max": 10, "s": 0.40}, {"z_max": 20, "s": 0.42}, {"z_max": 100, "s": 0.50}],
 }
-
-TABLE4_RHO_A_STAR = {
-    6: (0.35, 0.40), 7: (0.30, 0.30),
-    8: (0.25, 0.30), 9: (0.25, 0.30), 10: (0.25, 0.30),
-    11: (0.25, 0.30), 12: (0.30, 0.30),
-}
+TABLE4_RHO_A_STAR = {6: (0.35, 0.40), 7: (0.30, 0.30), 8: (0.25, 0.30), 9: (0.25, 0.30), 10: (0.25, 0.30), 11: (0.25, 0.30), 12: (0.30, 0.30)}
 DEFAULT_RHO_A_STAR = 0.30
-
-TABLE5_HF_STAR = {
-    8: {"type2": 1.49, "type1_wheel": None},
-    9: {"type2": 1.60, "type1_wheel": None},
-}
+TABLE5_HF_STAR = {8: {"type2": 1.49, "type1_wheel": None}, 9: {"type2": 1.60, "type1_wheel": None}}
 DEFAULT_HF_TYPE2 = 1.70
 DEFAULT_HF_TYPE1_WHEEL = 1.57
 
@@ -50,7 +41,6 @@ TABLE6_TYPE1_SHEAR = {
     18: {"d": 18.0, "da": 19.6056, "df": 13.58, "st": 0.83, "sw": 0.779},
     20: {"d": 20.0, "da": 21.6062, "df": 15.32, "st": 0.83, "sw": 0.794},
 }
-
 TABLE7_TYPE1_FULL = {
     6:  {"delta_c": [0.29, 0.30, 0.31], "rho": [1.90, 1.95, 2.00]},
     7:  {"delta_c": [0.20, 0.22, 0.25], "rho": [2.00, 2.05, 2.10]},
@@ -65,14 +55,12 @@ TABLE7_TYPE1_FULL = {
     18: {"delta_c": [0.12, 0.13, 0.14], "rho": [2.80, 2.85, 2.90]},
     20: {"delta_c": [0.12, 0.13, 0.14], "rho": [2.90, 2.95, 3.00]},
 }
-
 TABLE8_TYPE2 = [
     {"z_min": 8,  "z_max": 12,  "rho": 1.90, "delta_c": 0.16},
     {"z_min": 13, "z_max": 20,  "rho": 1.95, "delta_c": 0.18},
     {"z_min": 21, "z_max": 50,  "rho": 2.00, "delta_c": 0.21},
     {"z_min": 51, "z_max": 100, "rho": 2.10, "delta_c": 0.24},
 ]
-
 TABLE9_FA = {
     2: {3: 7, 6: 8, 10: 10, 18: 12, 30: 14, 50: 17, 70: 20, 999: 24},
     3: {3: 10, 6: 12, 10: 14, 18: 17, 30: 20, 50: 24, 70: 28, 999: 35},
@@ -80,9 +68,7 @@ TABLE9_FA = {
     5: {3: 20, 6: 24, 10: 28, 18: 35, 30: 42, 50: 50, 70: 60, 999: 72},
     6: {3: 28, 6: 35, 10: 42, 18: 50, 30: 60, 50: 72, 70: 85, 999: 100},
 }
-
 TABLE10_FP = {2: 4, 3: 5, 4: 6, 5: 7, 6: 9}
-
 TABLE11_FDA1 = {
     2: {0.1: 7, 0.2: 10, 0.4: 15, 0.6: 20, 1.0: 30},
     3: {0.1: 10, 0.2: 15, 0.4: 20, 0.6: 30, 1.0: 40},
@@ -90,7 +76,6 @@ TABLE11_FDA1 = {
     5: {0.2: 40, 0.4: 60, 0.6: 80, 1.0: 100},
     6: {0.2: 50, 0.4: 80, 0.6: 120},
 }
-
 TABLE12_FDA2 = {
     2: {(0.05, 0.1): {5: 8, 30: 10}, (0.1, 0.15): {5: 10, 30: 12}, (0.15, 0.3): {5: 12, 30: 15, 999: 20}, (0.3, 0.6): {5: 17, 30: 25}, (0.6, 1.0): {5: 20, 30: 35}},
     3: {(0.05, 0.1): {5: 10, 30: 12}, (0.1, 0.15): {5: 12, 30: 15}, (0.15, 0.3): {5: 15, 30: 17, 999: 25}, (0.3, 0.6): {5: 20, 30: 30}, (0.6, 1.0): {5: 25, 30: 40}},
@@ -98,7 +83,6 @@ TABLE12_FDA2 = {
     5: {(0.05, 0.1): {5: 25, 30: 30}, (0.1, 0.15): {5: 30, 30: 35}, (0.15, 0.3): {5: 35, 30: 45}, (0.3, 0.6): {5: 55, 30: 55}, (0.6, 1.0): {5: 70, 30: 85}},
     6: {(0.3, 0.6): {5: 90, 30: 90}, (0.6, 1.0): {5: 100, 30: 120}},
 }
-
 TABLE13_DA = {
     2: {"wheel": {0.1: 10, 0.15: 12, 0.3: 17, 0.6: 20, 1.0: 24}, "trib": {0.1: 12, 0.15: 15}},
     3: {"wheel": {0.1: 12, 0.15: 15, 0.3: 20, 0.6: 24, 1.0: 30}, "trib": {0.1: 14, 0.15: 18}},
@@ -106,7 +90,6 @@ TABLE13_DA = {
     5: {"wheel": {0.1: 20, 0.15: 25, 0.3: 40, 0.6: 50, 1.0: 60}, "trib": {0.1: 22, 0.15: 28}},
     6: {"wheel": {0.3: 60, 0.6: 75}, "trib": {}},
 }
-
 TABLE14_DF = {
     2: {"wheel": {0.1: 14, 0.15: 18, 0.3: 25, 0.6: 30, 1.0: 35}, "trib": {0.1: 16, 0.15: 20}},
     3: {"wheel": {0.1: 22, 0.15: 28, 0.3: 35, 0.6: 45, 1.0: 55}, "trib": {0.1: 25, 0.15: 30}},
@@ -114,22 +97,8 @@ TABLE14_DF = {
     5: {"wheel": {0.1: 35, 0.15: 45, 0.3: 55, 0.6: 75, 1.0: 100}, "trib": {}},
     6: {"wheel": {0.3: 100, 0.6: 120}, "trib": {}},
 }
-
-TABLE15_ST = {
-    2: {0.1: 10, 0.15: 12, 0.3: 20, 0.6: 30, 1.0: 35},
-    3: {0.1: 25, 0.15: 30, 0.3: 35, 0.6: 45, 1.0: 55},
-    4: {0.1: 20, 0.15: 25, 0.3: 35, 0.6: 45, 1.0: 60},
-    5: {0.1: 35, 0.15: 45, 0.3: 60, 0.6: 80, 1.0: 100},
-    6: {0.3: 120, 0.6: 150},
-}
-
-TABLE16_FFR = {
-    2: {0.1: 2, 0.15: 3, 0.3: 4, 0.6: 6, 1.0: 8},
-    3: {0.1: 3, 0.15: 4, 0.3: 6, 0.6: 8, 1.0: 11},
-    4: {0.1: 4, 0.15: 6, 0.3: 8, 0.6: 11, 1.0: 14},
-    5: {0.1: 5, 0.15: 7, 0.3: 10, 0.6: 14, 1.0: 18},
-    6: {0.3: 18, 0.6: 24},
-}
+TABLE15_ST = {2: {0.1: 10, 0.15: 12, 0.3: 20, 0.6: 30, 1.0: 35}, 3: {0.1: 25, 0.15: 30, 0.3: 35, 0.6: 45, 1.0: 55}, 4: {0.1: 20, 0.15: 25, 0.3: 35, 0.6: 45, 1.0: 60}, 5: {0.1: 35, 0.15: 45, 0.3: 60, 0.6: 80, 1.0: 100}, 6: {0.3: 120, 0.6: 150}}
+TABLE16_FFR = {2: {0.1: 2, 0.15: 3, 0.3: 4, 0.6: 6, 1.0: 8}, 3: {0.1: 3, 0.15: 4, 0.3: 6, 0.6: 8, 1.0: 11}, 4: {0.1: 4, 0.15: 6, 0.3: 8, 0.6: 11, 1.0: 14}, 5: {0.1: 5, 0.15: 7, 0.3: 10, 0.6: 14, 1.0: 18}, 6: {0.3: 18, 0.6: 24}}
 
 # ============================================================
 # 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -196,11 +165,12 @@ def calc_geometry(z1, z2, m, gear_type):
     pt = math.pi * m
     tau1_deg = 360 / z1
 
-    hf1_star, rho1_star, delta_c1_star, rho_a1_star, s1_star, delta1_deg, sw1 = [None]*7
+    hf1_star = rho1_star = delta_c1_star = rho_a1_star = s1_star = delta1_deg = sw1 = None
 
     if gear_type == 1 and z1 in TABLE6_TYPE1_SHEAR:
         row = TABLE6_TYPE1_SHEAR[z1]
-        da1, df1, st1, sw1 = row["da"]*m, row["df"]*m, row["st"]*m, row["sw"]*m
+        da1, df1 = row["da"] * m, row["df"] * m
+        st1, sw1 = row["st"] * m, row["sw"] * m
         rho_a1_star = get_rho_a_star(z1, gear_type)
     elif gear_type == 2:
         hf1_star = get_hf_star(z1, gear_type, is_wheel=False) or DEFAULT_HF_TYPE2
@@ -213,15 +183,13 @@ def calc_geometry(z1, z2, m, gear_type):
         delta1_deg = math.degrees(delta1_rad)
         Dc1 = d1 - 2 * delta_c1_star * m
         da1 = d1 + 2 * m * (1 + delta_c1_star - rho_a1_star * (1 - math.cos(delta1_rad)))
-        rho1 = rho1_star * m
-        sw1 = 2 * rho1 - Dc1 * math.sin(delta1_rad)
+        sw1 = 2 * (rho1_star * m) - Dc1 * math.sin(delta1_rad)
     else:
         hf1_star = DEFAULT_HF_TYPE1_WHEEL
         df1 = d1 - 2 * hf1_star * m
         s1_star = get_s_star(z1, gear_type)
         st1 = s1_star * pt
-        delta1_rad = st1 / d1
-        delta1_deg = math.degrees(delta1_rad)
+        delta1_deg = math.degrees(st1 / d1)
         da1 = d1 + 2 * m
         rho_a1_star = get_rho_a_star(z1, gear_type)
         sw1 = None
@@ -238,15 +206,13 @@ def calc_geometry(z1, z2, m, gear_type):
         rho_a2_star = get_rho_a_star(z1, gear_type)
         Dc2 = d2 - 2 * delta_c2_star * m
         da2 = d2 + 2 * m * (1 + delta_c2_star - rho_a2_star * (1 - math.cos(delta2_rad)))
-        rho2 = rho2_star * m
-        sw2 = 2 * rho2 - Dc2 * math.sin(delta2_rad)
+        sw2 = 2 * (rho2_star * m) - Dc2 * math.sin(delta2_rad)
     else:
         rho2_star, delta_c2_star = get_rho_delta_c_type1_wheel(z1, z2)
         rho_a2_star = get_rho_a_star(z1, gear_type)
         Dc2 = d2 - 2 * delta_c2_star * m
         da2 = d2 + 2 * m * (1 + delta_c2_star - rho_a2_star * (1 - math.cos(delta2_rad)))
-        rho2 = rho2_star * m
-        sw2 = 2 * rho2 - Dc2 * math.sin(delta2_rad)
+        sw2 = 2 * (rho2_star * m) - Dc2 * math.sin(delta2_rad)
 
     return {
         "Тип передачи": gear_type, "z1": z1, "z2": z2, "m": m,
@@ -267,78 +233,57 @@ def calc_tolerances(a, m, da2, degree):
         "Степень точности": degree,
         "±fa (межосевое расстояние), мкм": lookup_range(TABLE9_FA, degree, a),
         "±fp (шаг), мкм": TABLE10_FP.get(degree),
-        "Fda1 (биение шестерни), мкм": lookup_range(TABLE11_FDA1, degree, m),
-        "Fda2 (биение колеса), мкм": lookup_fda2(degree, m, da2),
-        "Отклонение da, мкм": lookup_range(TABLE13_DA.get(degree, {}).get("wheel", {}), None, m),
-        "Отклонение df, мкм": lookup_range(TABLE14_DF.get(degree, {}).get("wheel", {}), None, m),
-        "Отклонение st, мкм": lookup_range(TABLE15_ST, degree, m),
-        "Допуск ffr, мкм": lookup_range(TABLE16_FFR, degree, m),
+        "Fda1 (биение вершин шестерни), мкм": lookup_range(TABLE11_FDA1, degree, m),
+        "Fda2 (биение вершин колеса), мкм": lookup_fda2(degree, m, da2),
+        "Отклонение da (колесо/шестерня), мкм": lookup_range(TABLE13_DA.get(degree, {}).get("wheel", {}), None, m),
+        "Отклонение df (колесо/шестерня), мкм": lookup_range(TABLE14_DF.get(degree, {}).get("wheel", {}), None, m),
+        "Отклонение st (толщина зуба), мкм": lookup_range(TABLE15_ST, degree, m),
+        "Допуск на погрешность профиля ffr, мкм": lookup_range(TABLE16_FFR, degree, m),
+        "Примечание": "Все значения — в мкм.",
     }
 
 # ============================================================
-# 4. ОТРИСОВКА СХЕМЫ НА FT.CANVAS
+# 4. ВИЗУАЛИЗАЦИЯ (MATPLOTLIB)
 # ============================================================
-def create_gear_canvas(geo):
-    # Размеры холста
-    cw, ch = 320, 240
-    margin = 30
-    
-    # Физические габариты для масштабирования
-    a = geo["a"]
-    da1, da2 = geo["da1"], geo["da2"]
-    d1, d2 = geo["d1"], geo["d2"]
-    df1, df2 = geo["df1"], geo["df2"]
+def draw_gear_scheme(z1, z2, m, geo):
+    fig, ax = plt.subplots(figsize=(6, 4))
+    x1, y1 = 0, 0
+    x2, y2 = geo["a"], 0
 
-    # Общая ширина и высота рисунка в мм
-    total_w = a + (da1 + da2) / 2
-    total_h = max(da1, da2)
+    max_r = max(geo["da1"], geo["da2"]) / 2
+    ax.set_xlim(-geo["da1"]/2 - 2, geo["a"] + geo["da2"]/2 + 2)
+    ax.set_ylim(-max_r - 3, max_r + 3)
+    ax.set_aspect('equal')
+    ax.axis('off')
 
-    # Коэффициент масштабирования
-    scale_x = (cw - 2 * margin) / total_w
-    scale_y = (ch - 2 * margin) / total_h
-    scale = min(scale_x, scale_y)
+    # Шестерня 1
+    ax.add_patch(Circle((x1, y1), geo["df1"]/2, fill=False, color='blue', linestyle='--', alpha=0.6))
+    ax.add_patch(Circle((x1, y1), geo["d1"]/2, fill=False, color='red', linestyle='-.'))
+    ax.add_patch(Circle((x1, y1), geo["da1"]/2, fill=False, color='black', linewidth=2))
 
-    # Координаты центров (в пикселях)
-    cx = cw / 2
-    cy = ch / 2
-    x1 = cx - (a * scale) / 2
-    x2 = cx + (a * scale) / 2
-    
-    shapes = []
+    # Колесо 2
+    ax.add_patch(Circle((x2, y2), geo["df2"]/2, fill=False, color='blue', linestyle='--', alpha=0.6))
+    ax.add_patch(Circle((x2, y2), geo["d2"]/2, fill=False, color='red', linestyle='-.'))
+    ax.add_patch(Circle((x2, y2), geo["da2"]/2, fill=False, color='black', linewidth=2))
 
-    # Линия центров (зеленая)
-    shapes.append(ft.canvas.Line(
-        x1, cy, x2, cy,
-        paint=ft.Paint(color=ft.colors.GREEN, stroke_width=1.5, style=ft.PaintingStyle.STROKE)
-    ))
+    ax.plot([x1, x2], [y1, y2], color='green', linestyle=':', linewidth=1.5)
+    ax.text(x1 + geo["a"]/2, 1, f'a = {geo["a"]:.2f}', color='green', ha='center', fontsize=9, fontweight='bold')
+    ax.text(x1, -geo["da1"]/2 - 1.5, f'z1={z1}', ha='center', fontweight='bold')
+    ax.text(x2, -geo["da2"]/2 - 1.5, f'z2={z2}', ha='center', fontweight='bold')
 
-    # Шестерня 1 (слева)
-    # Впадины (синий пунктир)
-    shapes.append(ft.canvas.Circle(x1, cy, (df1/2)*scale, paint=ft.Paint(color=ft.colors.BLUE_200, stroke_width=1, style=ft.PaintingStyle.STROKE)))
-    # Делительная (красный)
-    shapes.append(ft.canvas.Circle(x1, cy, (d1/2)*scale, paint=ft.Paint(color=ft.colors.RED_400, stroke_width=1, style=ft.PaintingStyle.STROKE)))
-    # Вершины (черный)
-    shapes.append(ft.canvas.Circle(x1, cy, (da1/2)*scale, paint=ft.Paint(color=ft.colors.BLACK, stroke_width=2, style=ft.PaintingStyle.STROKE)))
+    legend_elements = [
+        Line2D([0], [0], color='black', lw=2, label='Вершины (da)'),
+        Line2D([0], [0], color='red', lw=1, linestyle='-.', label='Делительная (d)'),
+        Line2D([0], [0], color='blue', lw=1, linestyle='--', label='Впадины (df)'),
+        Line2D([0], [0], color='green', lw=1.5, linestyle=':', label='Межосевое (a)')
+    ]
+    ax.legend(handles=legend_elements, loc='upper center', bbox_to_anchor=(0.5, 1.15), ncol=2, fontsize=8, frameon=False)
 
-    # Колесо 2 (справа)
-    shapes.append(ft.canvas.Circle(x2, cy, (df2/2)*scale, paint=ft.Paint(color=ft.colors.BLUE_200, stroke_width=1, style=ft.PaintingStyle.STROKE)))
-    shapes.append(ft.canvas.Circle(x2, cy, (d2/2)*scale, paint=ft.Paint(color=ft.colors.RED_400, stroke_width=1, style=ft.PaintingStyle.STROKE)))
-    shapes.append(ft.canvas.Circle(x2, cy, (da2/2)*scale, paint=ft.Paint(color=ft.colors.BLACK, stroke_width=2, style=ft.PaintingStyle.STROKE)))
-
-    # Надписи
-    shapes.append(ft.canvas.Text(x1, cy + (da1/2)*scale + 10, f"z1={geo['z1']}", alignment=ft.TextAlign.CENTER))
-    shapes.append(ft.canvas.Text(x2, cy + (da2/2)*scale + 10, f"z2={geo['z2']}", alignment=ft.TextAlign.CENTER))
-    shapes.append(ft.canvas.Text(cx, cy - 15, f"a={a:.2f}", alignment=ft.TextAlign.CENTER, paint=ft.Paint(color=ft.colors.GREEN)))
-
-    return ft.Container(
-        content=ft.Stack([
-            ft.Canvas(shapes=shapes, width=cw, height=ch)
-        ]),
-        alignment=ft.alignment.center,
-        bgcolor=ft.colors.GREY_50,
-        border_radius=10,
-        height=250, # Фиксированная высота для контейнера
-    )
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png', bbox_inches='tight', dpi=120)
+    plt.close(fig)
+    buf.seek(0)
+    return base64.b64encode(buf.read()).decode('utf-8')
 
 # ============================================================
 # 5. FLET ИНТЕРФЕЙС
@@ -363,21 +308,16 @@ def main(page: ft.Page):
         value="4",
     )
 
-    # Контейнер для визуализации (создадим пустой, заполним при расчете)
-    vis_container = ft.Container(visible=False, alignment=ft.alignment.center)
-    
+    img_visual = ft.Image(visible=False, border_radius=10)
     results_column = ft.Column(scroll=ft.ScrollMode.AUTO, spacing=5)
     results_container = ft.Container(
-        content=results_column,
-        border=ft.border.all(1, ft.colors.GREY_400),
-        border_radius=10,
-        padding=15,
-        expand=True,
+        content=results_column, border=ft.border.all(1, ft.colors.GREY_400),
+        border_radius=10, padding=15, expand=True,
     )
 
     def calculate(e):
         results_column.controls.clear()
-        vis_container.visible = False
+        img_visual.visible = False
         
         try:
             z1 = int(tf_z1.value.strip())
@@ -393,14 +333,14 @@ def main(page: ft.Page):
         geo = calc_geometry(z1, z2, m, gear_type)
         tol = calc_tolerances(a=geo["a"], m=m, da2=geo["da2"], degree=degree)
 
-        # Рисуем схему на Canvas
+        # Визуализация
         try:
-            vis_container.content = create_gear_canvas(geo)
-            vis_container.visible = True
+            img_data = draw_gear_scheme(z1, z2, m, geo)
+            img_visual.src_base64 = img_data
+            img_visual.visible = True
         except Exception as ex:
-            results_column.controls.append(ft.Text(f"⚠️ Ошибка схемы: {ex}", color=ft.colors.ORANGE))
+            results_column.controls.append(ft.Text(f"⚠️ Ошибка графики: {ex}", color=ft.colors.ORANGE))
 
-        # Выводим текст
         results_column.controls.append(ft.Text("--- ГЕОМЕТРИЯ ---", weight=ft.FontWeight.BOLD, color=ft.colors.BLUE_700))
         for k, v in geo.items():
             val_str = f"{v:.4f}" if isinstance(v, float) else str(v)
@@ -420,12 +360,10 @@ def main(page: ft.Page):
                 ft.Text("Калькулятор ГОСТ 13678-73", size=20, weight=ft.FontWeight.BOLD, text_align=ft.TextAlign.CENTER),
                 tf_z1, tf_z2, tf_m, dd_type, dd_degree,
                 ft.Row([btn_calc], alignment=ft.MainAxisAlignment.CENTER),
-                vis_container,  # <--- Наша схема
+                img_visual,
                 ft.Divider(height=10, color=ft.colors.TRANSPARENT),
                 results_container,
-            ],
-            expand=True,
-            spacing=15,
+            ], expand=True, spacing=15,
         )
     )
 
