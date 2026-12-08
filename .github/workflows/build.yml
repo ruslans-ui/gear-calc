@@ -9,20 +9,45 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout code
+        uses: actions/checkout@v4
 
+      # 1. Устанавливаем стабильную версию Python 3.11
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # 2. Устанавливаем Java 17 (требуется для Android SDK)
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      # 3. Устанавливаем Flutter
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+
+      # 4. Принудительно ставим pip и обновляем его (решает ошибку "No module named pip")
+      - name: Install pip and dependencies
+        run: |
+          python -m ensurepip --upgrade
+          python -m pip install --upgrade pip
+          pip install "flet[all]==0.25.2"
+
+      # 5. Собираем APK напрямую через flet-cli
       - name: Build APK
-        id: build
-        uses: flet-dev/flet-build-action@v1
-        with:
-          target: apk
-          runner-python-version: "3.12"
-          bundled-python-version: "3.12"
-          build-number: ${{ github.run_number }}
+        run: |
+          flet build apk --verbose
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v7
+      # 6. Загружаем готовый файл
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          path: ${{ steps.build.outputs.archive-path }}
-          archive: false
-          if-no-files-found: error
+          name: gear-calc-apk
+          path: build/apk/*.apk
+          retention-days: 30
