@@ -1,4 +1,10 @@
 # -*- coding: utf-8 -*-
+"""
+Flet-приложение: Калькулятор зубчатых передач по ГОСТ 13678-73.
+Запуск: flet run main.py
+Сборка APK: flet build apk
+"""
+
 import math
 import flet as ft
 
@@ -94,27 +100,36 @@ TABLE11_FDA1 = {
 
 TABLE12_FDA2 = {
     2: {
-        (0.05, 0.1):   {5: 8,  30: 10}, (0.1, 0.15):   {5: 10, 30: 12},
-        (0.15, 0.3):   {5: 12, 30: 15, 999: 20}, (0.3, 0.6):    {5: 17, 30: 25},
+        (0.05, 0.1):   {5: 8,  30: 10},
+        (0.1, 0.15):   {5: 10, 30: 12},
+        (0.15, 0.3):   {5: 12, 30: 15, 999: 20},
+        (0.3, 0.6):    {5: 17, 30: 25},
         (0.6, 1.0):    {5: 20, 30: 35},
     },
     3: {
-        (0.05, 0.1):   {5: 10, 30: 12}, (0.1, 0.15):   {5: 12, 30: 15},
-        (0.15, 0.3):   {5: 15, 30: 17, 999: 25}, (0.3, 0.6):    {5: 20, 30: 30},
+        (0.05, 0.1):   {5: 10, 30: 12},
+        (0.1, 0.15):   {5: 12, 30: 15},
+        (0.15, 0.3):   {5: 15, 30: 17, 999: 25},
+        (0.3, 0.6):    {5: 20, 30: 30},
         (0.6, 1.0):    {5: 25, 30: 40},
     },
     4: {
-        (0.05, 0.1):   {5: 15, 30: 20}, (0.1, 0.15):   {5: 20, 30: 25},
-        (0.15, 0.3):   {5: 25, 30: 30}, (0.3, 0.6):    {5: 40, 30: 50},
+        (0.05, 0.1):   {5: 15, 30: 20},
+        (0.1, 0.15):   {5: 20, 30: 25},
+        (0.15, 0.3):   {5: 25, 30: 30},
+        (0.3, 0.6):    {5: 40, 30: 50},
         (0.6, 1.0):    {5: 50, 30: 65},
     },
     5: {
-        (0.05, 0.1):   {5: 25, 30: 30}, (0.1, 0.15):   {5: 30, 30: 35},
-        (0.15, 0.3):   {5: 35, 30: 45}, (0.3, 0.6):    {5: 55, 30: 55},
+        (0.05, 0.1):   {5: 25, 30: 30},
+        (0.1, 0.15):   {5: 30, 30: 35},
+        (0.15, 0.3):   {5: 35, 30: 45},
+        (0.3, 0.6):    {5: 55, 30: 55},
         (0.6, 1.0):    {5: 70, 30: 85},
     },
     6: {
-        (0.3, 0.6):    {5: 90, 30: 90}, (0.6, 1.0):    {5: 100, 30: 120},
+        (0.3, 0.6):    {5: 90, 30: 90},
+        (0.6, 1.0):    {5: 100, 30: 120},
     },
 }
 
@@ -135,16 +150,21 @@ TABLE14_DF = {
 }
 
 TABLE15_ST = {
-    2: {0.1: 10, 0.15: 12, 0.3: 20, 0.6: 30, 1.0: 35}, 3: {0.1: 25, 0.15: 30, 0.3: 35, 0.6: 45, 1.0: 55},
-    4: {0.1: 20, 0.15: 25, 0.3: 35, 0.6: 45, 1.0: 60}, 5: {0.1: 35, 0.15: 45, 0.3: 60, 0.6: 80, 1.0: 100},
+    2: {0.1: 10, 0.15: 12, 0.3: 20, 0.6: 30, 1.0: 35},
+    3: {0.1: 25, 0.15: 30, 0.3: 35, 0.6: 45, 1.0: 55},
+    4: {0.1: 20, 0.15: 25, 0.3: 35, 0.6: 45, 1.0: 60},
+    5: {0.1: 35, 0.15: 45, 0.3: 60, 0.6: 80, 1.0: 100},
     6: {0.3: 120, 0.6: 150},
 }
 
 TABLE16_FFR = {
-    2: {0.1: 2, 0.15: 3, 0.3: 4, 0.6: 6, 1.0: 8}, 3: {0.1: 3, 0.15: 4, 0.3: 6, 0.6: 8, 1.0: 11},
-    4: {0.1: 4, 0.15: 6, 0.3: 8, 0.6: 11, 1.0: 14}, 5: {0.1: 5, 0.15: 7, 0.3: 10, 0.6: 14, 1.0: 18},
+    2: {0.1: 2, 0.15: 3, 0.3: 4, 0.6: 6, 1.0: 8},
+    3: {0.1: 3, 0.15: 4, 0.3: 6, 0.6: 8, 1.0: 11},
+    4: {0.1: 4, 0.15: 6, 0.3: 8, 0.6: 11, 1.0: 14},
+    5: {0.1: 5, 0.15: 7, 0.3: 10, 0.6: 14, 1.0: 18},
     6: {0.3: 18, 0.6: 24},
 }
+
 
 # ============================================================
 # 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -153,37 +173,50 @@ TABLE16_FFR = {
 def lookup_range(table, key, subkey=None):
     if subkey is not None:
         sub = table.get(key, {})
-        if not sub: return None
-        if subkey in sub: return sub[subkey]
+        if not sub:
+            return None
+        if subkey in sub:
+            return sub[subkey]
         for upper in sorted(sub):
-            if subkey <= upper: return sub[upper]
+            if subkey <= upper:
+                return sub[upper]
         return list(sub.values())[-1]
     return table.get(key)
+
 
 def get_s_star(z, gear_type):
     rows = TABLE3_S_STAR["type1"] if gear_type == 1 else TABLE3_S_STAR["type2"]
     for row in rows:
-        if z <= row["z_max"]: return row["s"]
+        if z <= row["z_max"]:
+            return row["s"]
     return 0.50
 
+
 def get_rho_a_star(z_shear, gear_type):
-    if gear_type == 1: return DEFAULT_RHO_A_STAR
+    if gear_type == 1:
+        return DEFAULT_RHO_A_STAR
     val = TABLE4_RHO_A_STAR.get(z_shear)
-    if isinstance(val, tuple): return val[1] if val[1] is not None else val[0]
+    if isinstance(val, tuple):
+        return val[1] if val[1] is not None else val[0]
     return val if val is not None else DEFAULT_RHO_A_STAR
 
+
 def get_hf_star(z, gear_type, is_wheel=True):
-    if gear_type == 2: return TABLE5_HF_STAR.get(z, {}).get("type2", DEFAULT_HF_TYPE2)
+    if gear_type == 2:
+        return TABLE5_HF_STAR.get(z, {}).get("type2", DEFAULT_HF_TYPE2)
     if is_wheel:
         val = TABLE5_HF_STAR.get(z, {}).get("type1_wheel")
         return val if val is not None else DEFAULT_HF_TYPE1_WHEEL
     return None
 
+
 def get_rho_delta_c_type2(z):
     for row in TABLE8_TYPE2:
-        if row["z_min"] <= z <= row["z_max"]: return row["rho"], row["delta_c"]
+        if row["z_min"] <= z <= row["z_max"]:
+            return row["rho"], row["delta_c"]
     last = TABLE8_TYPE2[-1]
     return last["rho"], last["delta_c"]
+
 
 def get_rho_delta_c_type1_wheel(z_shear, z_wheel):
     row = TABLE7_TYPE1_FULL.get(z_shear)
@@ -191,33 +224,53 @@ def get_rho_delta_c_type1_wheel(z_shear, z_wheel):
         available = sorted(TABLE7_TYPE1_FULL.keys())
         closest = max([k for k in available if k <= z_shear], default=available[0])
         row = TABLE7_TYPE1_FULL[closest]
-    idx = 0 if z_wheel <= 40 else (1 if z_wheel <= 70 else 2)
+    if z_wheel <= 40:
+        idx = 0
+    elif z_wheel <= 70:
+        idx = 1
+    else:
+        idx = 2
     return row["rho"][idx], row["delta_c"][idx]
+
 
 def lookup_fda2(degree, m, da):
     module_ranges = TABLE12_FDA2.get(degree, {})
     for (m_min, m_max), da_map in module_ranges.items():
         if m_min <= m <= m_max:
-            if da <= 5: return da_map.get(5)
-            elif da <= 30: return da_map.get(30)
-            else: return da_map.get(999, da_map.get(30))
+            if da <= 5:
+                return da_map.get(5)
+            elif da <= 30:
+                return da_map.get(30)
+            else:
+                return da_map.get(999, da_map.get(30))
     return None
 
+
 # ============================================================
-# 3. РАСЧЁТНЫЕ ФУНКЦИИ
+# 3. ГЕОМЕТРИЯ И ДОПУСКИ
 # ============================================================
 
 def calc_geometry(z1, z2, m, gear_type):
-    d1, d2 = m * z1, m * z2
+    d1 = m * z1
+    d2 = m * z2
     a = (d1 + d2) / 2
     pt = math.pi * m
     tau1_deg = 360 / z1
 
-    hf1_star, rho1_star, delta_c1_star, rho_a1_star, s1_star, delta1_deg, sw1 = None, None, None, None, None, None, None
+    hf1_star = None
+    rho1_star = None
+    delta_c1_star = None
+    rho_a1_star = None
+    s1_star = None
+    delta1_deg = None
+    sw1 = None
 
     if gear_type == 1 and z1 in TABLE6_TYPE1_SHEAR:
         row = TABLE6_TYPE1_SHEAR[z1]
-        da1, df1, st1, sw1 = row["da"] * m, row["df"] * m, row["st"] * m, row["sw"] * m
+        da1 = row["da"] * m
+        df1 = row["df"] * m
+        st1 = row["st"] * m
+        sw1 = row["sw"] * m
         rho_a1_star = get_rho_a_star(z1, gear_type)
     elif gear_type == 2:
         hf1_star = get_hf_star(z1, gear_type, is_wheel=False) or DEFAULT_HF_TYPE2
@@ -241,6 +294,7 @@ def calc_geometry(z1, z2, m, gear_type):
         delta1_deg = math.degrees(delta1_rad)
         da1 = d1 + 2 * m
         rho_a1_star = get_rho_a_star(z1, gear_type)
+        sw1 = None
 
     hf2_star = get_hf_star(z2, gear_type, is_wheel=True) or DEFAULT_HF_TYPE1_WHEEL
     df2 = d2 - 2 * hf2_star * m
@@ -265,51 +319,83 @@ def calc_geometry(z1, z2, m, gear_type):
         sw2 = 2 * rho2 - Dc2 * math.sin(delta2_rad)
 
     return {
-        "Тип передачи": gear_type, "z1": z1, "z2": z2, "m": m,
-        "d1": d1, "d2": d2, "a": a, "pt": pt, "tau1_deg": tau1_deg,
-        "da1": da1, "da2": da2, "df1": df1, "df2": df2, "st1": st1, "st2": st2,
-        "sw1": sw1, "sw2": sw2, "delta1_deg": delta1_deg, "delta2_deg": delta2_deg,
-        "hf1_star": hf1_star, "hf2_star": hf2_star, "rho1_star": rho1_star, "rho2_star": rho2_star,
-        "delta_c1_star": delta_c1_star, "delta_c2_star": delta_c2_star, "s1_star": s1_star, "s2_star": s2_star,
+        "Тип передачи": gear_type,
+        "z1": z1, "z2": z2, "m": m,
+        "d1": d1, "d2": d2, "a": a,
+        "pt": pt, "tau1_deg": tau1_deg,
+        "da1": da1, "da2": da2,
+        "df1": df1, "df2": df2,
+        "st1": st1, "st2": st2,
+        "sw1": sw1, "sw2": sw2,
+        "delta1_deg": delta1_deg, "delta2_deg": delta2_deg,
+        "hf1_star": hf1_star, "hf2_star": hf2_star,
+        "rho1_star": rho1_star, "rho2_star": rho2_star,
+        "delta_c1_star": delta_c1_star, "delta_c2_star": delta_c2_star,
+        "s1_star": s1_star, "s2_star": s2_star,
         "rho_a1_star": rho_a1_star, "rho_a2_star": rho_a2_star,
     }
 
+
 def calc_tolerances(a, m, da2, degree):
-    if degree == 1: return {"Примечание": "Для степени точности 1 допуски не регламентируются."}
+    if degree == 1:
+        return {"Примечание": "Для степени точности 1 допуски не регламентируются."}
     return {
         "Степень точности": degree,
         "±fa (межосевое расстояние), мкм": lookup_range(TABLE9_FA, degree, a),
         "±fp (шаг), мкм": TABLE10_FP.get(degree),
         "Fda1 (биение вершин шестерни), мкм": lookup_range(TABLE11_FDA1, degree, m),
         "Fda2 (биение вершин колеса), мкм": lookup_fda2(degree, m, da2),
-        "Отклонение da (колесо/шестерня), мкм": lookup_range(TABLE13_DA.get(degree, {}).get("wheel", {}), None, m),
-        "Отклонение df (колесо/шестерня), мкм": lookup_range(TABLE14_DF.get(degree, {}).get("wheel", {}), None, m),
+        "Отклонение da (колесо/шестерня), мкм": lookup_range(
+            TABLE13_DA.get(degree, {}).get("wheel", {}), None, m),
+        "Отклонение df (колесо/шестерня), мкм": lookup_range(
+            TABLE14_DF.get(degree, {}).get("wheel", {}), None, m),
         "Отклонение st (толщина зуба), мкм": lookup_range(TABLE15_ST, degree, m),
         "Допуск на погрешность профиля ffr, мкм": lookup_range(TABLE16_FFR, degree, m),
         "Примечание": "Все значения — в мкм. Для перевода в мм разделите на 1000.",
     }
 
+
 # ============================================================
-# 4. FLET-ИНТЕРФЕЙС
+# 4. FLET-ИНТЕРФЕЙС (ОПТИМИЗИРОВАН ДЛЯ МОБИЛЬНЫХ)
 # ============================================================
 
 def main(page: ft.Page):
-    page.title = "ГОСТ 13678-73 Калькулятор"
+    page.title = "ГОСТ 13678-73"
     page.theme_mode = ft.ThemeMode.LIGHT
     page.scroll = ft.ScrollMode.AUTO
+    page.padding = 20  # Отступ от краев экрана
 
+    # --- Поля ввода (на всю ширину) ---
     tf_z1 = ft.TextField(label="Число зубьев шестерни (z1)", value="20", keyboard_type=ft.KeyboardType.NUMBER)
     tf_z2 = ft.TextField(label="Число зубьев колеса (z2)", value="40", keyboard_type=ft.KeyboardType.NUMBER)
     tf_m = ft.TextField(label="Модуль m, мм", value="0.5", keyboard_type=ft.KeyboardType.NUMBER)
-    dd_type = ft.Dropdown(label="Тип передачи", options=[ft.dropdown.Option("1", "1 — ведущие колёса"), ft.dropdown.Option("2", "2 — ведущие шестерни")], value="2")
-    dd_degree = ft.Dropdown(label="Степень точности", options=[ft.dropdown.Option(str(i), str(i)) for i in range(2, 7)], value="4")
+
+    dd_type = ft.Dropdown(
+        label="Тип передачи",
+        options=[
+            ft.dropdown.Option("1", "1 — ведущие колёса"),
+            ft.dropdown.Option("2", "2 — ведущие шестерни"),
+        ],
+        value="2",
+    )
+
+    dd_degree = ft.Dropdown(
+        label="Степень точности",
+        options=[ft.dropdown.Option(str(i), str(i)) for i in range(2, 7)],
+        value="4",
+    )
+
+    # --- Поле вывода результатов ---
     result_text = ft.Text(value="", selectable=True, font_family="monospace", size=14)
 
+    # --- Логика расчёта ---
     def calculate(e):
         try:
-            z1, z2 = int(tf_z1.value.strip()), int(tf_z2.value.strip())
+            z1 = int(tf_z1.value.strip())
+            z2 = int(tf_z2.value.strip())
             m = float(tf_m.value.strip().replace(",", "."))
-            gear_type, degree = int(dd_type.value), int(dd_degree.value)
+            gear_type = int(dd_type.value)
+            degree = int(dd_degree.value)
         except (ValueError, TypeError):
             result_text.value = "❌ Ошибка: проверьте правильность ввода чисел."
             page.update()
@@ -323,29 +409,58 @@ def main(page: ft.Page):
             result_text.value = "❌ Ошибка: число зубьев не должно превышать 100."
             page.update()
             return
+        if z1 < 6 or z2 < 6:
+            warning = "⚠️  Предупреждение: стандарт ориентирован на z ≥ 6.\n"
+        else:
+            warning = ""
 
-        warning = ""
-        if z1 < 6 or z2 < 6: warning += "⚠️  Стандарт ориентирован на z ≥ 6.\n"
-        if m not in MODULES_ROW1 and m not in MODULES_ROW2: warning += "⚠️  Модуль не входит в стандартные ряды.\n"
+        if m not in MODULES_ROW1 and m not in MODULES_ROW2:
+            warning += "⚠️  Модуль не входит в стандартные ряды (табл.1).\n"
 
         geo = calc_geometry(z1, z2, m, gear_type)
         tol = calc_tolerances(a=geo["a"], m=m, da2=geo["da2"], degree=degree)
 
-        lines = [warning, "=" * 50, "  ГЕОМЕТРИЯ (табл.2)", "=" * 50]
-        for k, v in geo.items(): lines.append(f"{k}: {v:.4f}" if isinstance(v, float) else f"{k}: {v}")
-        lines += ["", "=" * 50, "  ДОПУСКИ (табл.9–16)", "=" * 50]
-        for k, v in tol.items(): lines.append(f"{k}: {v}")
+        lines = []
+        lines.append("--- ГЕОМЕТРИЯ (табл.2) ---")
+        for k, v in geo.items():
+            if isinstance(v, float):
+                lines.append(f"{k}: {v:.4f}")
+            else:
+                lines.append(f"{k}: {v}")
+        
+        lines.append("\n--- ДОПУСКИ (табл.9–16) ---")
+        for k, v in tol.items():
+            lines.append(f"{k}: {v}")
 
-        result_text.value = "\n".join(lines)
+        result_text.value = warning + "\n".join(lines)
         page.update()
 
-    btn_calc = ft.ElevatedButton("Рассчитать", on_click=calculate, icon=ft.icons.CALCULATE, height=50)
-    page.add(
-        ft.Column([
-            ft.Text("Калькулятор зубчатой передачи по ГОСТ 13678-73", size=20, weight=ft.FontWeight.BOLD),
-            ft.Row([tf_z1, tf_z2]), ft.Row([tf_m, dd_type]), ft.Row([dd_degree]),
-            btn_calc, ft.Divider(), result_text,
-        ], spacing=15)
+    # --- Кнопка расчёта ---
+    btn_calc = ft.FilledButton(
+        "Рассчитать",
+        on_click=calculate,
+        icon=ft.icons.CALCULATE,
+        height=50,
+        width=200
     )
 
-ft.app(target=main)
+    # --- Компоновка страницы ---
+    page.add(
+        ft.Column(
+            [
+                ft.Text("Калькулятор по ГОСТ 13678-73", size=18, weight=ft.FontWeight.BOLD, text_align=ft.TextAlign.CENTER),
+                tf_z1,
+                tf_z2,
+                tf_m,
+                dd_type,
+                dd_degree,
+                ft.Row([btn_calc], alignment=ft.MainAxisAlignment.CENTER),
+                ft.Divider(),
+                result_text,
+            ],
+            spacing=15,
+        )
+    )
+
+if __name__ == "__main__":
+    ft.app(target=main)
