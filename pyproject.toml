@@ -3,7 +3,7 @@ name = "gear-calc"
 version = "1.0.0"
 description = "Калькулятор ГОСТ 13678-73"
 requires-python = ">=3.9"
-dependencies = ["flet>=0.24,<0.26"]
+dependencies = ["flet==0.25.2"]
 
 [tool.flet]
 org = "ru.gearcalc"
