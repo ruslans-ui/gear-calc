@@ -12,18 +12,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 1. Устанавливаем стабильную версию Python 3.11
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      # 2. Устанавливаем Java 17 (требуется для Android SDK)
-      - name: Setup Java
+      # 1. Устанавливаем Java 17 (совместим с Android SDK)
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      # 2. Настраиваем Android SDK и автоматически принимаем лицензии
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
 
       # 3. Устанавливаем Flutter
       - name: Setup Flutter
@@ -32,19 +32,28 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      # 4. Принудительно ставим pip и обновляем его (решает ошибку "No module named pip")
-      - name: Install pip and dependencies
+      # 4. Проверяем, что лицензии приняты (для надежности)
+      - name: Accept Android Licenses
         run: |
+          yes | sdkmanager --licenses || true
+          yes | flutter doctor --android-licenses || true
+
+      # 5. Устанавливаем Python, pip и Flet CLI
+      - name: Setup Python and Flet
+        run: |
+          python3 -m venv venv
+          source venv/bin/activate
           python -m ensurepip --upgrade
           python -m pip install --upgrade pip
           pip install "flet[all]==0.25.2"
 
-      # 5. Собираем APK напрямую через flet-cli
+      # 6. Собираем APK
       - name: Build APK
         run: |
+          source venv/bin/activate
           flet build apk --verbose
 
-      # 6. Загружаем готовый файл
+      # 7. Загружаем готовый файл
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
