@@ -12,34 +12,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 1. Устанавливаем Java 17
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      # 2. Настраиваем Android SDK (v4 + явное указание пакетов)
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools'
           accept-android-sdk-licenses: true
 
-      # 3. Устанавливаем Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      # 4. Дополнительно принимаем лицензии на всякий случай
       - name: Accept Android Licenses
         run: |
           yes | sdkmanager --licenses || true
           yes | flutter doctor --android-licenses || true
 
-      # 5. Устанавливаем Python, pip и Flet CLI
       - name: Setup Python and Flet
         run: |
           python3 -m venv venv
@@ -48,13 +43,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install "flet[all]==0.25.2"
 
-      # 6. Собираем APK
       - name: Build APK
         run: |
           source venv/bin/activate
           flet build apk --verbose
 
-      # 7. Загружаем готовый файл
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
