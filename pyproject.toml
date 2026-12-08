@@ -3,8 +3,10 @@ name = "gear_calc"
 version = "1.0.0"
 description = "Калькулятор зубчатых передач по ГОСТ 13678-73"
 authors = [{ name = "Engineer", email = "engineer@example.com" }]
+requires-python = ">=3.9"
+# Явно указываем flet и matplotlib
 dependencies = [
-    "flet==0.25.1",
+    "flet==0.25.2",
     "matplotlib==3.9.2"
 ]
 
@@ -12,6 +14,9 @@ dependencies = [
 org = "ru.gearcalc"
 product = "GOST Gear Calc"
 
+[tool.flet.app]
+path = "."
+
 [tool.flet.android]
-# Критически важно для работы matplotlib на Android
+# КРИТИЧЕСКИ ВАЖНО: заставляет сборщик распаковать matplotlib на диск, иначе схема не отрисуется
 extract_packages = ["matplotlib"]
