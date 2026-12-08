@@ -11,19 +11,4 @@ org = "ru.gearcalc"
 product = "GOST Gear Calc"
 
 [tool.flet.android]
-extract_packages = ["matplotlib"][project]
-name = "gear_calc"
-version = "1.0.0"
-description = "Калькулятор зубчатых передач по ГОСТ 13678-73"
-dependencies = [
-    "flet==0.25.2",
-    "matplotlib==3.9.2"
-]
-
-[tool.flet]
-org = "ru.gearcalc"
-product = "GOST Gear Calc"
-
-[tool.flet.android]
-# Критически важно для работы matplotlib на Android
 extract_packages = ["matplotlib"]
