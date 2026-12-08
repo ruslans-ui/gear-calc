@@ -6,6 +6,7 @@ Flet-приложение: Калькулятор зубчатых переда�
 """
 
 import math
+import base64
 import flet as ft
 
 # ============================================================
@@ -356,26 +357,116 @@ def calc_tolerances(a, m, da2, degree):
 
 
 # ============================================================
-# 4. FLET-ИНТЕРФЕЙС (ОПТИМИЗИРОВАН ДЛЯ МОБИЛЬНЫХ)
+# 4. ГЕНЕРАЦИЯ ИЗОБРАЖЕНИЯ (SVG)
+# ============================================================
+
+def generate_gear_svg(geo):
+    """Создает SVG-картинку с чертежом передачи."""
+    z1, z2 = geo["z1"], geo["z2"]
+    d1, d2 = geo["d1"], geo["d2"]
+    a = geo["a"]
+    da1, da2 = geo["da1"], geo["da2"]
+    df1, df2 = geo["df1"], geo["df2"]
+
+    # Отступы и масштаб
+    margin = 50
+    # Общая ширина: половина шестерни + межосевое + половина колеса
+    total_width_mm = (da1 / 2) + a + (da2 / 2)
+    total_height_mm = max(da1, da2)
+
+    # Размеры картинки (холста) в пикселях
+    canvas_w = 400
+    canvas_h = 250
+    
+    # Коэффициент масштабирования, чтобы всё влезло
+    scale = min((canvas_w - margin * 2) / total_width_mm, (canvas_h - margin * 2) / total_height_mm)
+    
+    # Центры шестерни (1) и колеса (2)
+    cx1 = margin + (da1 / 2) * scale
+    cy = canvas_h / 2
+    cx2 = cx1 + a * scale
+
+    def get_gear_path(cx, cy, z, da, df, sc):
+        path = ""
+        for i in range(z):
+            ang = 2 * math.pi / z
+            a0 = i * ang
+            a1 = a0 + ang * 0.25
+            a2 = a0 + ang * 0.75
+            a3 = a0 + ang
+            
+            p0 = (cx + (df/2)*sc*math.cos(a0), cy + (df/2)*sc*math.sin(a0))
+            p1 = (cx + (da/2)*sc*math.cos(a1), cy + (da/2)*sc*math.sin(a1))
+            p2 = (cx + (da/2)*sc*math.cos(a2), cy + (da/2)*sc*math.sin(a2))
+            p3 = (cx + (df/2)*sc*math.cos(a3), cy + (df/2)*sc*math.sin(a3))
+            
+            if i == 0:
+                path += f"M {p0[0]:.1f},{p0[1]:.1f} "
+            path += f"L {p1[0]:.1f},{p1[1]:.1f} L {p2[0]:.1f},{p2[1]:.1f} L {p3[0]:.1f},{p3[1]:.1f} "
+        path += "Z"
+        return path
+
+    # Отрисовка контуров зубьев (заливка и обводка)
+    path1 = get_gear_path(cx1, cy, z1, da1, df1, scale)
+    path2 = get_gear_path(cx2, cy, z2, da2, df2, scale)
+
+    svg = [f'<svg width="{canvas_w}" height="{canvas_h}" viewBox="0 0 {canvas_w} {canvas_h}" xmlns="http://www.w3.org/2000/svg">']
+    
+    # Зубья
+    svg.append(f'<path d="{path1}" fill="#e0e0e0" stroke="#333" stroke-width="1.5" />')
+    svg.append(f'<path d="{path2}" fill="#e0e0e0" stroke="#333" stroke-width="1.5" />')
+    
+    # Делительные окружности (синий штрих-пунктир)
+    svg.append(f'<circle cx="{cx1}" cy="{cy}" r="{d1/2*scale}" fill="none" stroke="#0066cc" stroke-width="1.5" stroke-dasharray="8,4,2,4" />')
+    svg.append(f'<circle cx="{cx2}" cy="{cy}" r="{d2/2*scale}" fill="none" stroke="#0066cc" stroke-width="1.5" stroke-dasharray="8,4,2,4" />')
+
+    # Осевые линии (красный штрих-пунктир)
+    svg.append(f'<line x1="{cx1}" y1="{cy-da1/2*scale-15}" x2="{cx1}" y2="{cy+da1/2*scale+15}" stroke="#cc0000" stroke-width="1" stroke-dasharray="10,2,2,2" />')
+    svg.append(f'<line x1="{cx2}" y1="{cy-da2/2*scale-15}" x2="{cx2}" y2="{cy+da2/2*scale+15}" stroke="#cc0000" stroke-width="1" stroke-dasharray="10,2,2,2" />')
+    svg.append(f'<line x1="{cx1-da1/2*scale-15}" y1="{cy}" x2="{cx2+da2/2*scale+15}" y2="{cy}" stroke="#cc0000" stroke-width="1" stroke-dasharray="10,2,2,2" />')
+
+    # Размерные линии (Межосевое расстояние)
+    y_dim_a = cy - max(da1, da2)/2 * scale - 25
+    svg.append(f'<line x1="{cx1}" y1="{y_dim_a}" x2="{cx2}" y2="{y_dim_a}" stroke="#333" stroke-width="1" />')
+    svg.append(f'<line x1="{cx1}" y1="{y_dim_a-4}" x2="{cx1}" y2="{y_dim_a+4}" stroke="#333" stroke-width="1" />')
+    svg.append(f'<line x1="{cx2}" y1="{y_dim_a-4}" x2="{cx2}" y2="{y_dim_a+4}" stroke="#333" stroke-width="1" />')
+    svg.append(f'<text x="{(cx1+cx2)/2}" y="{y_dim_a-6}" text-anchor="middle" font-size="12" font-family="Arial" fill="#333">a = {a:.2f}</text>')
+
+    # Размерные линии (Делительные диаметры)
+    y_dim_d = cy + max(da1, da2)/2 * scale + 20
+    # d1
+    svg.append(f'<line x1="{cx1-d1/2*scale}" y1="{y_dim_d}" x2="{cx1+d1/2*scale}" y2="{y_dim_d}" stroke="#0066cc" stroke-width="1" />')
+    svg.append(f'<text x="{cx1}" y="{y_dim_d+14}" text-anchor="middle" font-size="12" font-family="Arial" fill="#0066cc">d₁ = {d1:.2f}</text>')
+    # d2
+    svg.append(f'<line x1="{cx2-d2/2*scale}" y1="{y_dim_d}" x2="{cx2+d2/2*scale}" y2="{y_dim_d}" stroke="#0066cc" stroke-width="1" />')
+    svg.append(f'<text x="{cx2}" y="{y_dim_d+14}" text-anchor="middle" font-size="12" font-family="Arial" fill="#0066cc">d₂ = {d2:.2f}</text>')
+
+    svg.append('</svg>')
+    
+    # Кодируем в base64 для вывода во Flet
+    svg_str = "".join(svg)
+    b64_str = base64.b64encode(svg_str.encode("utf-8")).decode("utf-8")
+    return f"data:image/svg+xml;base64,{b64_str}"
+
+
+# ============================================================
+# 5. FLET-ИНТЕРФЕЙС
 # ============================================================
 
 def main(page: ft.Page):
     page.title = "ГОСТ 13678-73"
     page.theme_mode = ft.ThemeMode.LIGHT
     page.scroll = ft.ScrollMode.AUTO
-    page.padding = 20  # Отступ от краев экрана
+    page.padding = 20
 
-    # --- Поля ввода (на всю ширину) ---
+    # Поля ввода
     tf_z1 = ft.TextField(label="Число зубьев шестерни (z1)", value="20", keyboard_type=ft.KeyboardType.NUMBER)
     tf_z2 = ft.TextField(label="Число зубьев колеса (z2)", value="40", keyboard_type=ft.KeyboardType.NUMBER)
     tf_m = ft.TextField(label="Модуль m, мм", value="0.5", keyboard_type=ft.KeyboardType.NUMBER)
 
     dd_type = ft.Dropdown(
         label="Тип передачи",
-        options=[
-            ft.dropdown.Option("1", "1 — ведущие колёса"),
-            ft.dropdown.Option("2", "2 — ведущие шестерни"),
-        ],
+        options=[ft.dropdown.Option("1", "1 — ведущие колёса"), ft.dropdown.Option("2", "2 — ведущие шестерни")],
         value="2",
     )
 
@@ -385,10 +476,27 @@ def main(page: ft.Page):
         value="4",
     )
 
-    # --- Поле вывода результатов ---
+    # Место для картинки (по умолчанию скрыто)
+    image_display = ft.Image(
+        src="",
+        width=400,
+        height=250,
+        fit=ft.ImageFit.CONTAIN,
+        visible=False,
+    )
+    
+    # Обертка для картинки с рамкой
+    image_container = ft.Container(
+        content=image_display,
+        alignment=ft.alignment.center,
+        border=ft.border.all(1, ft.colors.GREY_300),
+        border_radius=10,
+        padding=5,
+        visible=False,
+    )
+
     result_text = ft.Text(value="", selectable=True, font_family="monospace", size=14)
 
-    # --- Логика расчёта ---
     def calculate(e):
         try:
             z1 = int(tf_z1.value.strip())
@@ -409,19 +517,23 @@ def main(page: ft.Page):
             result_text.value = "❌ Ошибка: число зубьев не должно превышать 100."
             page.update()
             return
+            
+        warning = ""
         if z1 < 6 or z2 < 6:
-            warning = "⚠️  Предупреждение: стандарт ориентирован на z ≥ 6.\n"
-        else:
-            warning = ""
-
+            warning += "⚠️ Предупреждение: стандарт ориентирован на z ≥ 6.\n"
         if m not in MODULES_ROW1 and m not in MODULES_ROW2:
-            warning += "⚠️  Модуль не входит в стандартные ряды (табл.1).\n"
+            warning += "⚠️ Модуль не входит в стандартные ряды (табл.1).\n"
 
         geo = calc_geometry(z1, z2, m, gear_type)
         tol = calc_tolerances(a=geo["a"], m=m, da2=geo["da2"], degree=degree)
 
-        lines = []
-        lines.append("--- ГЕОМЕТРИЯ (табл.2) ---")
+        # 1. Генерируем картинку и включаем её отображение
+        image_display.src = generate_gear_svg(geo)
+        image_display.visible = True
+        image_container.visible = True
+
+        # 2. Формируем текст
+        lines = [warning, "--- ГЕОМЕТРИЯ (табл.2) ---"]
         for k, v in geo.items():
             if isinstance(v, float):
                 lines.append(f"{k}: {v:.4f}")
@@ -432,19 +544,17 @@ def main(page: ft.Page):
         for k, v in tol.items():
             lines.append(f"{k}: {v}")
 
-        result_text.value = warning + "\n".join(lines)
+        result_text.value = "\n".join(lines)
         page.update()
 
-    # --- Кнопка расчёта ---
     btn_calc = ft.FilledButton(
         "Рассчитать",
         on_click=calculate,
         icon=ft.icons.CALCULATE,
         height=50,
-        width=200
+        width=250
     )
 
-    # --- Компоновка страницы ---
     page.add(
         ft.Column(
             [
@@ -455,6 +565,7 @@ def main(page: ft.Page):
                 dd_type,
                 dd_degree,
                 ft.Row([btn_calc], alignment=ft.MainAxisAlignment.CENTER),
+                image_container, # Блок с картинкой
                 ft.Divider(),
                 result_text,
             ],
