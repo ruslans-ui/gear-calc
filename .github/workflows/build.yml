@@ -46,8 +46,7 @@ jobs:
       - name: Build APK
         run: |
           source venv/bin/activate
-          # Добавлен флаг --android-extract-packages для надежности
-          flet build apk --android-extract-packages matplotlib --verbose
+          flet build apk --verbose
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
