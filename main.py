@@ -6,7 +6,7 @@ import flet as ft
 
 # --- НАСТРОЙКА MATPLOTLIB ДЛЯ ANDROID ---
 import matplotlib
-matplotlib.use('Agg')  # Отключает GUI-бэкенд, критически важно для Android
+matplotlib.use('Agg')  # Важно! Отключает GUI-бэкенд, чтобы работало на телефоне
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 from matplotlib.lines import Line2D
@@ -292,7 +292,11 @@ def main(page: ft.Page):
     page.title = "ГОСТ 13678-73"
     page.theme_mode = ft.ThemeMode.LIGHT
     page.padding = 20 
+    
+    # ВКЛЮЧАЕМ ПРОКРУТКУ ДЛЯ ВСЕЙ СТРАНИЦЫ
+    page.scroll = ft.ScrollMode.AUTO 
 
+    # --- Поля ввода ---
     tf_z1 = ft.TextField(label="Число зубьев шестерни (z1)", value="20", keyboard_type=ft.KeyboardType.NUMBER)
     tf_z2 = ft.TextField(label="Число зубьев колеса (z2)", value="40", keyboard_type=ft.KeyboardType.NUMBER)
     tf_m = ft.TextField(label="Модуль m, мм", value="0.5", keyboard_type=ft.KeyboardType.NUMBER)
@@ -308,13 +312,18 @@ def main(page: ft.Page):
         value="4",
     )
 
+    # --- Блоки для вывода ---
     img_visual = ft.Image(visible=False, border_radius=10)
-    results_column = ft.Column(scroll=ft.ScrollMode.AUTO, spacing=5)
+    
+    results_column = ft.Column(spacing=5)
     results_container = ft.Container(
-        content=results_column, border=ft.border.all(1, ft.colors.GREY_400),
-        border_radius=10, padding=15, expand=True,
+        content=results_column,
+        border=ft.border.all(1, ft.colors.GREY_400),
+        border_radius=10,
+        padding=15,
     )
 
+    # --- Логика ---
     def calculate(e):
         results_column.controls.clear()
         img_visual.visible = False
@@ -341,6 +350,7 @@ def main(page: ft.Page):
         except Exception as ex:
             results_column.controls.append(ft.Text(f"⚠️ Ошибка графики: {ex}", color=ft.colors.ORANGE))
 
+        # Текст
         results_column.controls.append(ft.Text("--- ГЕОМЕТРИЯ ---", weight=ft.FontWeight.BOLD, color=ft.colors.BLUE_700))
         for k, v in geo.items():
             val_str = f"{v:.4f}" if isinstance(v, float) else str(v)
@@ -352,18 +362,31 @@ def main(page: ft.Page):
 
         page.update()
 
-    btn_calc = ft.FilledButton("Рассчитать", on_click=calculate, icon=ft.icons.CALCULATE, height=50, width=250)
+    # --- Кнопка ---
+    btn_calc = ft.FilledButton(
+        "Рассчитать", 
+        on_click=calculate, 
+        icon=ft.icons.CALCULATE, 
+        height=50, 
+        width=250
+    )
 
+    # --- Главная компоновка ---
     page.add(
         ft.Column(
             [
                 ft.Text("Калькулятор ГОСТ 13678-73", size=20, weight=ft.FontWeight.BOLD, text_align=ft.TextAlign.CENTER),
-                tf_z1, tf_z2, tf_m, dd_type, dd_degree,
+                tf_z1, 
+                tf_z2, 
+                tf_m, 
+                dd_type, 
+                dd_degree,
                 ft.Row([btn_calc], alignment=ft.MainAxisAlignment.CENTER),
                 img_visual,
                 ft.Divider(height=10, color=ft.colors.TRANSPARENT),
                 results_container,
-            ], expand=True, spacing=15,
+            ],
+            spacing=15,
         )
     )
 
