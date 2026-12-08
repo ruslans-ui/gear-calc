@@ -2,11 +2,16 @@
 name = "gear_calc"
 version = "1.0.0"
 description = "Калькулятор зубчатых передач по ГОСТ 13678-73"
-requires-python = ">=3.9"
+authors = [{ name = "Engineer", email = "engineer@example.com" }]
 dependencies = [
-    "flet==0.25.1"
+    "flet==0.25.1",
+    "matplotlib==3.9.2"
 ]
 
 [tool.flet]
 org = "ru.gearcalc"
-product = "GearCalc"
+product = "GOST Gear Calc"
+
+[tool.flet.android]
+# Критически важно для работы matplotlib на Android
+extract_packages = ["matplotlib"]
